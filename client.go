@@ -54,7 +54,7 @@ func userAgent() string {
 	)
 }
 
-func request[T any](ctx context.Context, c *Client, method string, path string, payload interface{}) Response[T] {
+func request[T any](ctx context.Context, c *Client, method string, path string, payload interface{}, opts []RequestOption) Response[T] {
 	if c == nil {
 		return fromError[T](errors.New("expect non nil client"))
 	}
@@ -95,6 +95,8 @@ func request[T any](ctx context.Context, c *Client, method string, path string, 
 			req.Header.Set("Content-Type", "application/json")
 		}
 
+		applyRequestOptions(req, opts)
+
 		if c.authenticator != nil {
 			c.authenticator.Sign(req)
 		}
@@ -128,32 +130,32 @@ func (c *Client) Authenticator() Authenticator {
 }
 
 // Perform a GET request.
-func Get[T any](ctx context.Context, c *Client, path string) Response[T] {
-	return request[T](ctx, c, http.MethodGet, path, nil)
+func Get[T any](ctx context.Context, c *Client, path string, opts ...RequestOption) Response[T] {
+	return request[T](ctx, c, http.MethodGet, path, nil, opts)
 }
 
 // Perform a POST request.
-func Post[T any](ctx context.Context, c *Client, path string, payload interface{}) Response[T] {
-	return request[T](ctx, c, http.MethodPost, path, payload)
+func Post[T any](ctx context.Context, c *Client, path string, payload interface{}, opts ...RequestOption) Response[T] {
+	return request[T](ctx, c, http.MethodPost, path, payload, opts)
 }
 
 // Perform a PUT request.
-func Put[T any](ctx context.Context, c *Client, path string, payload interface{}) Response[T] {
-	return request[T](ctx, c, http.MethodPut, path, payload)
+func Put[T any](ctx context.Context, c *Client, path string, payload interface{}, opts ...RequestOption) Response[T] {
+	return request[T](ctx, c, http.MethodPut, path, payload, opts)
 }
 
 // Perform a DELETE request.
-func Delete[T any](ctx context.Context, c *Client, path string) Response[T] {
-	return request[T](ctx, c, http.MethodDelete, path, nil)
+func Delete[T any](ctx context.Context, c *Client, path string, opts ...RequestOption) Response[T] {
+	return request[T](ctx, c, http.MethodDelete, path, nil, opts)
 }
 
 // Perform a PATCH request.
-func Patch[T any](ctx context.Context, c *Client, path string, payload interface{}) Response[T] {
-	return request[T](ctx, c, http.MethodPatch, path, payload)
+func Patch[T any](ctx context.Context, c *Client, path string, payload interface{}, opts ...RequestOption) Response[T] {
+	return request[T](ctx, c, http.MethodPatch, path, payload, opts)
 }
 
 // Perform an SSE request.
-func Stream[T any](ctx context.Context, c *Client, path string) StreamResponse[T] {
+func Stream[T any](ctx context.Context, c *Client, path string, opts ...RequestOption) StreamResponse[T] {
 	url := fmt.Sprintf("%s%s", c.endpoint, path)
 	ctx = mustContext(ctx)
 
@@ -164,6 +166,7 @@ func Stream[T any](ctx context.Context, c *Client, path string) StreamResponse[T
 
 	otel.Inject(ctx, req)
 	req.Header.Set("User-Agent", userAgent())
+	applyRequestOptions(req, opts)
 
 	if c.authenticator != nil {
 		c.authenticator.Sign(req)
